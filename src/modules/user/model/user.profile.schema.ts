@@ -1,12 +1,14 @@
-import { Schema, model, Document } from "mongoose";
+import { Schema, model, Document, Types } from "mongoose";
 
 export interface IUserProfile {
-  user: Schema.Types.ObjectId;
+  user: Types.ObjectId;
   bio?: string;
   phone?: string;
   avatar?: string;
   status?: "online" | "offline" | "busy";
-  friends?: Schema.Types.ObjectId[];
+  friends?: Types.ObjectId[];
+  friendRequestsSent?: Types.ObjectId[];
+  friendRequestsReceived?: Types.ObjectId[];
 }
 
 export interface IUserProfileSchema extends IUserProfile, Document {}
@@ -28,6 +30,8 @@ export const userProfileSchema = new Schema<IUserProfileSchema>(
       default: "offline",
     },
     friends: [{ type: Schema.Types.ObjectId, ref: "User" }],
+    friendRequestsSent: [{ type: Schema.Types.ObjectId, ref: "User" }],
+    friendRequestsReceived: [{ type: Schema.Types.ObjectId, ref: "User" }],
   },
   { timestamps: true }
 );

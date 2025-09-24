@@ -57,4 +57,72 @@ export class UserController {
       next(error);
     }
   };
+
+  sendFriendRequest = async (
+    req: AuthenticatedRequest,
+    res: Response,
+    next: NextFunction
+  ) => {
+    try {
+      const senderId = req?.user?.id || "";
+      const { receiverId } = req.body;
+      const result = await this.#service.sendFriendRequest(
+        senderId,
+        receiverId
+      );
+      res.json(result);
+    } catch (err) {
+      next(err);
+    }
+  };
+
+  acceptFriendRequest = async (
+    req: AuthenticatedRequest,
+    res: Response,
+    next: NextFunction
+  ) => {
+    try {
+      const receiverId = req?.user?.id || "";
+      const { senderId } = req.body;
+      const result = await this.#service.acceptFriendRequest(
+        receiverId,
+        senderId
+      );
+      res.json(result);
+    } catch (err) {
+      next(err);
+    }
+  };
+
+  rejectFriendRequest = async (
+    req: AuthenticatedRequest,
+    res: Response,
+    next: NextFunction
+  ) => {
+    try {
+      const receiverId = req?.user?.id || "";
+      const { senderId } = req.body;
+      const result = await this.#service.rejectFriendRequest(
+        receiverId,
+        senderId
+      );
+      res.json(result);
+    } catch (err) {
+      next(err);
+    }
+  };
+
+  getFriends = async (
+    req: AuthenticatedRequest,
+    res: Response,
+    next: NextFunction
+  ) => {
+    try {
+      const userId = req?.user?.id || "";
+      const friends = await this.#service.getFriends(userId);
+      res.json({ success: true, friends });
+    } catch (err) {
+      next(err);
+    }
+  };
 }

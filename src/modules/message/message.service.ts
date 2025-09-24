@@ -1,7 +1,7 @@
 import mongoose from "mongoose";
-import { SendMessageSchema } from "./message.validation";
 import { IMessage } from "./model/message.schema";
 import { MessageModel } from "./model/message.model";
+import { SendMessageSchema } from "./message.validation";
 
 export interface IMessageService {
   sendMessage(senderId: string, data: SendMessageSchema): Promise<IMessage>;
@@ -9,11 +9,15 @@ export interface IMessageService {
 }
 
 export class MessageService implements IMessageService {
+  //
   async sendMessage(senderId: string, data: SendMessageSchema) {
     const message = new MessageModel({
       sender: new mongoose.Types.ObjectId(senderId),
       receiver: new mongoose.Types.ObjectId(data.receiverId),
       text: data.text,
+      fileUrl: data.fileUrl,
+      fileName: data.fileName,
+      fileType: data.fileType,
     });
     await message.save();
     return message;

@@ -16,3 +16,20 @@ userProfileRouter.patch(
   validateBody(updateUserSchema),
   userController.updateProfile
 );
+
+userProfileRouter.post(
+  "/friends/request",
+  authMiddleware,
+  userController.sendFriendRequest
+);
+userProfileRouter.post(
+  "/friends/accept",
+  authMiddleware,
+  userController.acceptFriendRequest
+);
+userProfileRouter.post(
+  "/friends/reject",
+  authMiddleware,
+  userController.rejectFriendRequest
+);
+userProfileRouter.get("/friends", authMiddleware, userController.getFriends);

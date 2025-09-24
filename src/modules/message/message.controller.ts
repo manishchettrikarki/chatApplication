@@ -2,6 +2,7 @@ import { Response, NextFunction } from "express";
 import { IMessageService } from "./message.service";
 import { SendMessageSchema } from "./message.validation";
 import { AuthenticatedRequest } from "../../types/authenticated.type";
+import { upload } from "../../middleware/upload";
 
 export class MessageController {
   #service: IMessageService;
@@ -16,10 +17,18 @@ export class MessageController {
     next: NextFunction
   ) => {
     try {
-      const senderId = req?.user?.id as string;
-      const data: SendMessageSchema = req.body;
+      const senderId = req.user?.id as string;
+      const { receiverId, text } = req.body;
 
-      const message = await this.#service.sendMessage(senderId, data);
+      const fileUrl = req.file ? `/uploads/${req.file.filename}` : undefined;
+
+      const message = await this.#service.sendMessage(senderId, {
+        receiverId,
+        text,
+        fileUrl,
+        fileName: req.file?.originalname,
+        fileType: req.file?.mimetype,
+      });
 
       return res.json({ success: true, message });
     } catch (error) {
