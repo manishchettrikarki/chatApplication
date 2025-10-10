@@ -11,6 +11,20 @@ export class UserController {
     this.#service = service;
   }
 
+  //
+  getAllUsers = async (
+    req: AuthenticatedRequest,
+    res: Response,
+    next: NextFunction
+  ) => {
+    try {
+      const users = await this.#service.getAllUsers();
+      return res.json({ success: true, users });
+    } catch (error) {
+      next(error);
+    }
+  };
+
   //update user profile
   updateProfile = async (
     req: AuthenticatedRequest,
@@ -84,6 +98,8 @@ export class UserController {
     try {
       const receiverId = req?.user?.id || "";
       const { senderId } = req.body;
+
+      console.log(receiverId, senderId);
       const result = await this.#service.acceptFriendRequest(
         receiverId,
         senderId
@@ -125,4 +141,41 @@ export class UserController {
       next(err);
     }
   };
+
+  // async getMe(req: Request, res: Response) {
+  //   try {
+  //     const userId = req.user?.id;
+
+  //     if (!userId) {
+  //       return res.status(401).json({ message: "Unauthorized" });
+  //     }
+
+  //     const user = await UserModel.findById(userId)
+  //       .select("-password -refreshToken")
+  //       .lean();
+
+  //     if (!user) {
+  //       return res.status(404).json({ message: "User not found" });
+  //     }
+
+  //     // if frontend requests token refresh
+  //     const refreshToken = req.headers["x-refresh-token"] as string;
+  //     let newAccessToken: string | null = null;
+
+  //     if (refreshToken) {
+  //       const valid = await verifyRefreshToken(refreshToken);
+  //       if (valid && valid.userId === userId) {
+  //         newAccessToken = generateAccessToken({ id: userId });
+  //       }
+  //     }
+
+  //     res.status(200).json({
+  //       user,
+  //       accessToken: newAccessToken, // optional new token
+  //     });
+  //   } catch (error) {
+  //     console.error("Error in /me:", error);
+  //     res.status(500).json({ message: "Server error" });
+  //   }
+  // }
 }

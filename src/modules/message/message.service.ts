@@ -11,6 +11,13 @@ export interface IMessageService {
 export class MessageService implements IMessageService {
   //
   async sendMessage(senderId: string, data: SendMessageSchema) {
+    if (
+      !mongoose.Types.ObjectId.isValid(senderId) ||
+      !mongoose.Types.ObjectId.isValid(data.receiverId)
+    ) {
+      throw new Error("Invalid senderId or receiverId");
+    }
+
     const message = new MessageModel({
       sender: new mongoose.Types.ObjectId(senderId),
       receiver: new mongoose.Types.ObjectId(data.receiverId),
@@ -19,6 +26,7 @@ export class MessageService implements IMessageService {
       fileName: data.fileName,
       fileType: data.fileType,
     });
+
     await message.save();
     return message;
   }

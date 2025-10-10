@@ -1,8 +1,10 @@
-import { Server as SocketServer, Socket } from "socket.io";
+import mongoose from "mongoose";
+import redisClient from "../configs/redis";
 import { socketAuthenticate } from "./socket.auth";
+import { Server as SocketServer, Socket } from "socket.io";
+import { GroupModel } from "../modules/groupChat/model/group.model";
 import { MessageService } from "../modules/message/message.service";
 import { UserProfileModel } from "../modules/user/model/user.profile.model";
-import { GroupModel } from "../modules/groupChat/model/group.model";
 import { GroupMessageModel } from "../modules/groupChat/model/groupMessage.model";
 
 const onlineUsers = new Map<string, Set<string>>();
@@ -40,25 +42,43 @@ export function initSocket(httpServer: any) {
       { new: true }
     ).catch(console.error);
 
-    // 🔹 Join all group rooms the user belongs to
+    //Join all group rooms the user belongs to
     const groups = await GroupModel.find({ members: user.id });
     groups.forEach((group: any) => socket.join(group._id.toString()));
 
-    // 🔹 Private chat
-    socket.on("chat:private", async ({ to, text }) => {
-      const msg = await messageService.sendMessage(user.id, {
-        receiverId: to,
-        text,
-      });
+    // Private chat
+    socket.on(
+      "chat:private",
+      async ({ to, text, fileUrl, fileName, fileType }) => {
+        const messageData = {
+          _id: new mongoose.Types.ObjectId().toString(),
+          sender: user.id,
+          receiver: to,
+          text,
+          fileUrl,
+          fileName,
+          fileType,
+          createdAt: new Date(),
+        };
 
-      // emit to receiver if online
-      onlineUsers
-        .get(to)
-        ?.forEach((socketId) => io.to(socketId).emit("chat:private", msg));
+        const chatKey = `chat:${[user.id, to].sort().join(":")}`;
 
-      // emit to sender
-      socket.emit("chat:private", msg);
-    });
+        //Push message to Redis
+        await redisClient.lPush(chatKey, JSON.stringify(messageData));
+        await redisClient.lTrim(chatKey, 0, 99);
+
+        //Emit message immediately
+        socket.emit("chat:private", messageData);
+        onlineUsers
+          .get(to)
+          ?.forEach((socketId) =>
+            io.to(socketId).emit("chat:private", messageData)
+          );
+
+        //Push to Redis Queue for async DB save
+        await redisClient.lPush("messageQueue", JSON.stringify(messageData));
+      }
+    );
 
     // 🔹 Group chat
     socket.on("chat:group", async ({ groupId, text }) => {

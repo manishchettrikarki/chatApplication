@@ -58,7 +58,6 @@ export class AuthService implements IAuthService {
     }
   }
 
-  //
   async login(email: string, password: string) {
     const user = await this.#userModel.findOne({ email });
     if (!user) throw new Error("Invalid credentials");
@@ -84,7 +83,14 @@ export class AuthService implements IAuthService {
       { $push: { refreshTokens: refreshToken } }
     );
 
-    return { accessToken, refreshToken };
+    // Return only required user info
+    const userInfo = {
+      fullName: user.fullName,
+      email: user.email,
+      username: user.username,
+    };
+
+    return { accessToken, refreshToken, user: userInfo };
   }
 
   //
