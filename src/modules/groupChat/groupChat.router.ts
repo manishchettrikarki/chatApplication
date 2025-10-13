@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { authMiddleware } from "../../middleware/authMiddleware";
-import { groupController } from ".";
+import { groupController } from "./index";
 import { upload } from "../../middleware/upload";
 
 export const groupRouter = Router();

@@ -6,6 +6,7 @@ import { Types } from "mongoose";
 
 //
 export interface IUserService {
+  getAllUsers(): Promise<IUserProfileSchema[]>;
   updateProfile(
     userId: string,
     data: UpdateUserSchema
@@ -27,6 +28,13 @@ export class UserService implements IUserService {
   constructor(profileModel: IUserProfileModel, userModel: IUserModel) {
     this.#profileModel = profileModel;
     // this.#userModel = userModel;
+  }
+
+  //
+  async getAllUsers() {
+    return this.#profileModel
+      .find()
+      .populate("user", "username fullName email");
   }
 
   async updateProfile(
@@ -95,7 +103,10 @@ export class UserService implements IUserService {
     const receiverProfile = await this.#profileModel.findOne({
       user: receiverId,
     });
+
+    console.log(senderId);
     const senderProfile = await this.#profileModel.findOne({ user: senderId });
+    console.log(senderProfile);
 
     if (!receiverProfile || !senderProfile) throw new Error("User not found");
 
