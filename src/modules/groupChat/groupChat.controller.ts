@@ -15,7 +15,7 @@ export class GroupChatController {
     next: NextFunction
   ) => {
     try {
-      const adminId = req?.user?.id;
+      const adminId = req?.user?.id as string;
       const { name, memberIds } = req.body;
       const group = await this.#service.createGroup(adminId, name, memberIds);
       res.json({ success: true, group });
@@ -30,7 +30,7 @@ export class GroupChatController {
     next: NextFunction
   ) => {
     try {
-      const senderId = req?.user?.id;
+      const senderId = req?.user?.id as string;
       const { groupId, text } = req.body;
       const file = req.file ? `/uploads/${req.file.filename}` : undefined;
 

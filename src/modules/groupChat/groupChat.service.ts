@@ -1,6 +1,7 @@
 import mongoose from "mongoose";
 import { IUserProfileModel } from "../user/model/user.profile.model";
-import { IGroupMessageModel } from "./model/group.model";
+import { IGroupModel } from "./model/group.model";
+import { IGroupMessageModel } from "./model/groupMessage.model";
 
 export interface IGroupService {
   createGroup(adminId: string, name: string, memberIds: string[]): Promise<any>;
@@ -63,9 +64,9 @@ export class GroupChatService implements IGroupService {
     const group = await this.#groupChatModel.findById(groupId);
     if (!group) throw new Error("Group not found");
 
-    if (!group.members.some((m) => m.equals(senderId))) {
-      throw new Error("You are not a member of this group");
-    }
+    // if (!group.members.some((m) => m.equals(senderId))) {
+    //   throw new Error("You are not a member of this group");
+    // }
 
     const message = new this.#groupMessageModel({
       group: new mongoose.Types.ObjectId(groupId),
