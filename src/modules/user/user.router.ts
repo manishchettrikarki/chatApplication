@@ -11,7 +11,7 @@ export const userProfileRouter = Router();
 userProfileRouter.get("/", authMiddleware, userController.getAllUsers);
 
 //
-userProfileRouter.get("/me", authMiddleware, userController.getMe);
+// userProfileRouter.get("/me", authMiddleware, userController.getMe);
 
 //
 userProfileRouter.get("/profile", authMiddleware, userController.getProfile);

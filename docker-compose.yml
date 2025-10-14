@@ -1,0 +1,38 @@
+services:
+  backend:
+    build:
+      context: .
+      target: development
+    container_name: chatapp-backend
+    ports:
+      - "3008:3008"
+    env_file:
+      - .env
+    depends_on:
+      - mongodb
+      - redis
+    command: npm run dev
+    volumes:
+      - .:/usr/src/app
+      - /usr/src/app/node_modules
+
+  mongodb:
+    image: mongo:6
+    container_name: chatapp-mongodb
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo-data:/data/db
+
+  redis:
+    image: redis:7-alpine
+    container_name: chatapp-redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis-data:/data
+    command: ["redis-server", "--save", "60", "1", "--loglevel", "warning"]
+
+volumes:
+  mongo-data:
+  redis-data:
