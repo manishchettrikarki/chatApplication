@@ -85,6 +85,7 @@ export class AuthService implements IAuthService {
 
     // Return only required user info
     const userInfo = {
+      id: user._id,
       fullName: user.fullName,
       email: user.email,
       username: user.username,

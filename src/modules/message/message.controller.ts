@@ -11,6 +11,21 @@ export class MessageController {
     this.#service = service;
   }
 
+  // get all chats
+  getChats = async (
+    req: AuthenticatedRequest,
+    res: Response,
+    next: NextFunction
+  ) => {
+    try {
+      const userId = req?.user?.id as string;
+      const response = await this.#service.getChats(userId);
+      return res.json({ success: true, response });
+    } catch (error) {
+      next(error);
+    }
+  };
+
   sendMessage = async (
     req: AuthenticatedRequest,
     res: Response,

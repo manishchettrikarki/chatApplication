@@ -5,6 +5,9 @@ import { upload } from "../../middleware/upload";
 
 export const messageRouter = Router();
 
+// get all messages
+messageRouter.get("/chats", authMiddleware, messageController.getChats);
+
 // Send a message
 messageRouter.post(
   "/",
