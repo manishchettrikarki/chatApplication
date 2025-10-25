@@ -2,7 +2,7 @@ import { dbConfig } from "../utils/constants";
 import mongoose from "mongoose";
 
 //
-const uri = `mongodb+srv://${dbConfig.dbUser}:${dbConfig.dbPassword}@cluster0.xxn2mv1.mongodb.net/?retryWrites=true&w=majority&appName=Cluster0`;
+const uri = `mongodb+srv://manishchettrikarki_db_user:HK5pPJEnvNcz3BEv@modernchatapp.crwjmmq.mongodb.net/`;
 
 /**
  *

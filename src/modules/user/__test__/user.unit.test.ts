@@ -3,7 +3,7 @@ import { faker } from "@faker-js/faker";
 import { UserController } from "../user.controller";
 import { IUserService } from "../user.service";
 import { AuthenticatedRequest } from "../../../types/authenticated.type";
-import { IUserProfileSchema } from "../model/user.profile.schema";
+import { IUserProfileSchema } from "../../userProfile/model/userProfile.schema";
 
 // Extend AuthenticatedRequest so user is required in tests
 type TestAuthRequest = AuthenticatedRequest & { user: { id: string } };

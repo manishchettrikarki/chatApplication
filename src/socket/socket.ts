@@ -4,7 +4,7 @@ import { socketAuthenticate } from "./socket.auth";
 import { Server as SocketServer, Socket } from "socket.io";
 import { GroupModel } from "../modules/groupChat/model/group.model";
 import { MessageService } from "../modules/message/message.service";
-import { UserProfileModel } from "../modules/user/model/user.profile.model";
+import { UserProfileModel } from "../modules/userProfile/model/userProfile.model";
 import { GroupMessageModel } from "../modules/groupChat/model/groupMessage.model";
 
 const onlineUsers = new Map<string, Set<string>>();

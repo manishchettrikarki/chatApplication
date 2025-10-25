@@ -1,5 +1,5 @@
 import mongoose from "mongoose";
-import { IUserProfileModel } from "../user/model/user.profile.model";
+import { IUserProfileModel } from "../userProfile/model/userProfile.model";
 import { IGroupModel } from "./model/group.model";
 import { IGroupMessageModel } from "./model/groupMessage.model";
 

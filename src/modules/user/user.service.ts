@@ -1,6 +1,6 @@
 import { UpdateUserSchema } from "./user.validation";
-import { IUserProfileModel } from "./model/user.profile.model";
-import { IUserProfileSchema } from "./model/user.profile.schema";
+import { IUserProfileModel } from "../userProfile/model/userProfile.model";
+import { IUserProfileSchema } from "../userProfile/model/userProfile.schema";
 import { IUserModel } from "./model/user.model";
 import { Types } from "mongoose";
 

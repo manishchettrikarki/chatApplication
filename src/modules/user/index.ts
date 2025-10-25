@@ -1,6 +1,6 @@
 import { UserService } from "./user.service";
 import { UserController } from "./user.controller";
-import { UserProfileModel } from "./model/user.profile.model";
+import { UserProfileModel } from "../userProfile/model/userProfile.model";
 import { UserModel } from "./model/user.model";
 
 //

@@ -2,7 +2,7 @@ import bcrypt from "bcrypt";
 import jwt from "jsonwebtoken";
 import { IUserModel } from "./../user/model/user.model";
 import { RefreshTokenSchema, RegisterUserSchema } from "./auth.validation";
-import { IUserProfileModel } from "../user/model/user.profile.model";
+import { IUserProfileModel } from "../userProfile/model/userProfile.model";
 import { jwtSecrets } from "../../utils/constants";
 
 //

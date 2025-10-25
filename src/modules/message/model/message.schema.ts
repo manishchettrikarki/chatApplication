@@ -1,25 +1,32 @@
-import { Schema, Document } from "mongoose";
+import { Schema, Document, model, Types } from "mongoose";
 
 export interface IMessage {
-  sender: Schema.Types.ObjectId;
-  receiver: Schema.Types.ObjectId;
+  conversationId: Types.ObjectId;
+  senderId: Types.ObjectId;
   text?: string;
-  fileUrl?: string;
-  fileName?: string;
-  fileType?: string;
-  createdAt: Date;
+  attachments?: any[];
+  replyTo?: Types.ObjectId;
+  reactions?: Record<string, string[]>;
+  deletedAt?: Date;
 }
 
 export interface IMessageSchema extends IMessage, Document {}
 
 export const messageSchema = new Schema<IMessageSchema>(
   {
-    sender: { type: Schema.Types.ObjectId, ref: "User", required: true },
-    receiver: { type: Schema.Types.ObjectId, ref: "User", required: true },
-    text: { type: String },
-    fileUrl: { type: String },
-    fileName: { type: String },
-    fileType: { type: String },
+    conversationId: {
+      type: Schema.Types.ObjectId,
+      ref: "Conversation",
+      required: true,
+    },
+    senderId: { type: Schema.Types.ObjectId, ref: "User", required: true },
+    text: String,
+    attachments: [{ type: Schema.Types.Mixed }],
+    replyTo: { type: Schema.Types.ObjectId, ref: "Message" },
+    reactions: { type: Schema.Types.Mixed },
+    deletedAt: Date,
   },
-  { timestamps: { createdAt: true, updatedAt: false } }
+  { timestamps: true }
 );
+
+export const MessageModel = model<IMessageSchema>("Message", messageSchema);

@@ -1,8 +1,5 @@
 import mongoose, { Model } from "mongoose";
-import {
-  userProfileSchema,
-  IUserProfileSchema as IUserProfileSchema,
-} from "./user.profile.schema";
+import { IUserProfileSchema, userProfileSchema } from "./userProfile.schema";
 
 export type IUserProfileModel = Model<IUserProfileSchema>;
 
