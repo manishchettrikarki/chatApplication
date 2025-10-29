@@ -3,10 +3,17 @@ import { IUserProfileModel } from "./model/user.profile.model";
 import { IUserProfileSchema } from "./model/user.profile.schema";
 import { IUserModel } from "./model/user.model";
 import { Types } from "mongoose";
+import {
+  paginate,
+  PaginationOptions,
+  PaginationResult,
+} from "../../utils/pagination";
 
 //
 export interface IUserService {
-  getAllUsers(): Promise<IUserProfileSchema[]>;
+  getAllUsers(
+    paginationOptions?: PaginationOptions
+  ): Promise<PaginationResult<IUserProfileSchema>>;
   updateProfile(
     userId: string,
     data: UpdateUserSchema
@@ -31,10 +38,22 @@ export class UserService implements IUserService {
   }
 
   //
-  async getAllUsers() {
-    return this.#profileModel
-      .find()
-      .populate("user", "username fullName email");
+  async getAllUsers(paginationOptions: PaginationOptions = {}) {
+    const result = await paginate(this.#profileModel, {
+      ...paginationOptions,
+      sort: { "user.fullName": 1 }, // optional default sort
+    });
+
+    // populate user field after pagination
+    const usersWithPopulated = await this.#profileModel.populate(result.data, {
+      path: "user",
+      select: "username fullName email",
+    });
+
+    return {
+      data: usersWithPopulated,
+      pagination: result.pagination,
+    };
   }
 
   async updateProfile(

@@ -32,8 +32,19 @@ export class AuthService implements IAuthService {
   async register(data: Partial<RegisterUserSchema>) {
     try {
       // Check if user already exists
-      const existingUser = await this.#userModel.findOne({ email: data.email });
-      if (existingUser) throw new Error("User already exists");
+      const existingUser = await this.#userModel.findOne({
+        $or: [{ username: data.username }, { email: data.email }],
+      });
+
+      if (existingUser) {
+        const error: any = new Error(
+          existingUser.username === data.username
+            ? "Username already exists"
+            : "Email already exists"
+        );
+        error.statusCode = 409;
+        throw error;
+      }
 
       //Hash password
       if (data.password) {
@@ -80,7 +91,7 @@ export class AuthService implements IAuthService {
     // Save refresh token to user document
     await this.#userModel.updateOne(
       { _id: user._id },
-      { $push: { refreshTokens: refreshToken } }
+      { $set: { refreshTokens: refreshToken } }
     );
 
     // Return only required user info

@@ -18,8 +18,12 @@ export class UserController {
     next: NextFunction
   ) => {
     try {
-      const users = await this.#service.getAllUsers();
-      return res.json({ success: true, users });
+      const page = parseInt(req.query.page as string) || 1;
+      const limit = parseInt(req.query.limit as string) || 10;
+
+      const result = await this.#service.getAllUsers({ page, limit });
+
+      return res.json({ success: true, ...result });
     } catch (error) {
       next(error);
     }

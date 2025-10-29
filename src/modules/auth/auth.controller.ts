@@ -2,6 +2,10 @@ import { NextFunction, Request, Response } from "express";
 
 //
 import { IAuthService } from "./auth.service";
+import {
+  globalErrorHandler,
+  handleConflictError,
+} from "../../utils/responseHandler";
 
 //
 export class AuthController {
@@ -27,8 +31,16 @@ export class AuthController {
         message: "User registered successfully",
         data: userWithoutPassword,
       });
-    } catch (error) {
-      next(error);
+    } catch (error: any) {
+      if (error.statusCode === 409) {
+        return handleConflictError(res, error.message);
+      }
+
+      return globalErrorHandler(
+        res,
+        500,
+        error.message || "Something went wrong"
+      );
     }
   };
 

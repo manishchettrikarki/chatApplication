@@ -5,15 +5,19 @@ import { Server as SocketServer, Socket } from "socket.io";
 import { GroupModel } from "../modules/groupChat/model/group.model";
 import { MessageService } from "../modules/message/message.service";
 import { UserProfileModel } from "../modules/user/model/user.profile.model";
-import { GroupMessageModel } from "../modules/groupChat/model/groupMessage.model";
 
 const onlineUsers = new Map<string, Set<string>>();
-const messageService = new MessageService();
+
+let io: SocketServer;
+
+export const getIO = () => io;
 
 export function initSocket(httpServer: any) {
-  const io = new SocketServer(httpServer, {
+  io = new SocketServer(httpServer, {
     cors: { origin: "*", methods: ["GET", "POST"] },
   });
+
+  const messageService = new MessageService();
 
   io.use((socket, next) => {
     const token =
@@ -35,6 +39,10 @@ export function initSocket(httpServer: any) {
     const user = socket.data.user;
     console.log(`User connected: ${user.email}`);
 
+    socket.join(user.id);
+
+    console.log("🟢 Joined room:", user.id);
+
     // Mark user online in DB
     UserProfileModel.findOneAndUpdate(
       { user: user.id },
@@ -42,47 +50,19 @@ export function initSocket(httpServer: any) {
       { new: true }
     ).catch(console.error);
 
-    //Join all group rooms the user belongs to
+    // Join all group rooms the user belongs to
     const groups = await GroupModel.find({ members: user.id });
     groups.forEach((group: any) => socket.join(group._id.toString()));
 
     // Private chat
-    socket.on(
-      "chat:private",
-      async ({ to, text, fileUrl, fileName, fileType }) => {
-        const messageData = {
-          _id: new mongoose.Types.ObjectId().toString(),
-          sender: user.id,
-          receiver: to,
-          text,
-          fileUrl,
-          fileName,
-          fileType,
-          createdAt: new Date(),
-        };
+    socket.on("chat:private", async (payload) => {
+      console.log("i am inside chat:private");
+      await messageService.sendMessage(user, payload);
+    });
 
-        const chatKey = `chat:${[user.id, to].sort().join(":")}`;
-
-        //Push message to Redis
-        await redisClient.lPush(chatKey, JSON.stringify(messageData));
-        await redisClient.lTrim(chatKey, 0, 99);
-
-        //Emit message immediately
-        socket.emit("chat:private", messageData);
-        onlineUsers
-          .get(to)
-          ?.forEach((socketId) =>
-            io.to(socketId).emit("chat:private", messageData)
-          );
-
-        //Push to Redis Queue for async DB save
-        await redisClient.lPush("messageQueue", JSON.stringify(messageData));
-      }
-    );
-
-    // 🔹 Group chat
+    // Group chat
     socket.on("chat:group", async ({ groupId, text }) => {
-      const msg = new GroupMessageModel({
+      const msg = new GroupModel({
         group: groupId,
         sender: user.id,
         text,
@@ -92,7 +72,7 @@ export function initSocket(httpServer: any) {
       io.to(groupId).emit("chat:group", msg);
     });
 
-    // Handle disconnect
+    // Disconnect
     socket.on("disconnect", () => {
       console.log(`User disconnected: ${user.email}`);
       const userSockets = onlineUsers.get(user.id);

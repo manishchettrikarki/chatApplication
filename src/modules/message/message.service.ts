@@ -4,6 +4,9 @@ import { MessageModel } from "./model/message.model";
 import { SendMessageSchema } from "./message.validation";
 import { UserModel } from "../user/model/user.model";
 import { UserProfileModel } from "../user/model/user.profile.model";
+import { Server as SocketServer } from "socket.io";
+import redisClient from "../../configs/redis";
+import { getIO } from "../../socket/socket";
 
 export interface IMessageUserInfo {
   _id: string;
@@ -29,6 +32,11 @@ export interface IMessageService {
 }
 
 export class MessageService implements IMessageService {
+  // private io: SocketServer;
+
+  // constructor(io: SocketServer) {
+  //   this.io = io;
+  // }
   //
   async getChats(userId: string) {
     const chats = await MessageModel.aggregate([
@@ -63,45 +71,83 @@ export class MessageService implements IMessageService {
           },
         },
       },
-      // Lookup sender info with selected fields
+
+      // 🔹 Lookup sender info (User + Profile merged)
       {
         $lookup: {
           from: "users",
           let: { senderId: "$sender" },
           pipeline: [
             { $match: { $expr: { $eq: ["$_id", "$$senderId"] } } },
-            { $project: { email: 1, fullName: 1, username: 1 } },
+            {
+              $lookup: {
+                from: "userprofiles",
+                let: { userId: "$_id" },
+                pipeline: [
+                  { $match: { $expr: { $eq: ["$user", "$$userId"] } } },
+                  { $project: { avatar: 1, _id: 0 } },
+                ],
+                as: "profile",
+              },
+            },
+            { $unwind: { path: "$profile", preserveNullAndEmptyArrays: true } },
+            {
+              $project: {
+                _id: 1,
+                email: 1,
+                fullName: 1,
+                username: 1,
+                avatar: "$profile.avatar",
+              },
+            },
           ],
           as: "senderInfo",
         },
       },
       { $unwind: "$senderInfo" },
 
-      // Lookup receiver info with selected fields
+      // 🔹 Lookup receiver info (User + Profile merged)
       {
         $lookup: {
           from: "users",
           let: { receiverId: "$receiver" },
           pipeline: [
             { $match: { $expr: { $eq: ["$_id", "$$receiverId"] } } },
-            { $project: { email: 1, fullName: 1, username: 1 } },
+            {
+              $lookup: {
+                from: "userprofiles",
+                let: { userId: "$_id" },
+                pipeline: [
+                  { $match: { $expr: { $eq: ["$user", "$$userId"] } } },
+                  { $project: { avatar: 1, _id: 0 } },
+                ],
+                as: "profile",
+              },
+            },
+            { $unwind: { path: "$profile", preserveNullAndEmptyArrays: true } },
+            {
+              $project: {
+                _id: 1,
+                email: 1,
+                fullName: 1,
+                username: 1,
+                avatar: "$profile.avatar",
+              },
+            },
           ],
           as: "receiverInfo",
         },
       },
       { $unwind: "$receiverInfo" },
 
+      // 🔹 Group by chatId and get last message
       {
         $group: {
           _id: "$chatId",
           messages: { $push: "$$ROOT" },
           lastMessage: { $last: "$$ROOT" },
-          participants: {
-            $addToSet: {
-              sender: "$senderInfo",
-              receiver: "$receiverInfo",
-            },
-          },
+          senderInfo: { $first: "$senderInfo" },
+          receiverInfo: { $first: "$receiverInfo" },
         },
       },
       { $sort: { "lastMessage.createdAt": -1 } },
@@ -111,25 +157,46 @@ export class MessageService implements IMessageService {
   }
 
   //
-  async sendMessage(senderId: string, data: SendMessageSchema) {
-    if (
-      !mongoose.Types.ObjectId.isValid(senderId) ||
-      !mongoose.Types.ObjectId.isValid(data.receiverId)
-    ) {
-      throw new Error("Invalid senderId or receiverId");
-    }
+  async sendMessage(sender: any, data: SendMessageSchema) {
+    // console.log(sender, data);
+    const io = getIO();
+    const { receiverId, text, fileUrl, fileName, fileType } = data;
 
-    const message = new MessageModel({
-      sender: new mongoose.Types.ObjectId(senderId),
-      receiver: new mongoose.Types.ObjectId(data.receiverId),
-      text: data.text,
-      fileUrl: data.fileUrl,
-      fileName: data.fileName,
-      fileType: data.fileType,
+    const messageData = {
+      _id: new mongoose.Types.ObjectId().toString(),
+      sender: sender.id,
+      receiver: receiverId,
+      text,
+      fileUrl,
+      fileName,
+      fileType,
+      createdAt: new Date(),
+    };
+
+    // 🔹 Cache in Redis
+    const chatKey = `chat:${[sender, receiverId].sort().join(":")}`;
+    // console.log(chatKey);
+    await redisClient.lPush(chatKey, JSON.stringify(messageData));
+    await redisClient.lTrim(chatKey, 0, 99);
+    console.log("🚀 Emitting private chat to:", sender, receiverId);
+    console.log("Active rooms:", Array.from(io.sockets.adapter.rooms.keys()));
+
+    // 🔹 Emit to sender & receiver sockets
+    io.to(sender.id).emit("chat:private", messageData);
+    io.to(receiverId).emit("chat:private", messageData);
+
+    // 🔹 Persist to DB
+    const savedMessage = new MessageModel({
+      sender,
+      receiver: receiverId,
+      text,
+      fileUrl,
+      fileName,
+      fileType,
     });
 
-    await message.save();
-    return message;
+    await savedMessage.save();
+    return savedMessage;
   }
 
   //

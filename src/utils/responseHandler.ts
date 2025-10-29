@@ -22,4 +22,7 @@ export const handleNotFound: ErrorType = (res, message) => {
   return globalErrorHandler(res, 404, message);
 };
 
-//
+// 409 Conflict
+export const handleConflictError: ErrorType = (res, message) => {
+  return globalErrorHandler(res, 409, message);
+};
